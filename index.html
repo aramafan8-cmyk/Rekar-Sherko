@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیڤی - ڕێکار شێرکۆ کوێستان</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans Arabic', sans-serif;
+            background: #09090b;
+            color: #ffffff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .ambient-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .ambient-bg .orb { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.15; }
+        .ambient-bg .orb-1 { width: 600px; height: 600px; background: #f97316; top: -10%; right: -10%; animation: fo1 20s ease-in-out infinite; }
+        .ambient-bg .orb-2 { width: 500px; height: 500px; background: #fb923c; bottom: -15%; left: -10%; animation: fo2 25s ease-in-out infinite; }
+        .ambient-bg .orb-3 { width: 400px; height: 400px; background: #ea580c; top: 50%; left: 50%; transform: translate(-50%,-50%); animation: fo3 18s ease-in-out infinite; }
+        @keyframes fo1{0%,100%{transform:translate(0,0)}50%{transform:translate(-80px,60px)}}
+        @keyframes fo2{0%,100%{transform:translate(0,0)}50%{transform:translate(60px,-80px)}}
+        @keyframes fo3{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-40%,-60%) scale(1.2)}}
+
+        .noise-overlay {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .scene-3d { perspective: 1200px; }
+
+        .photo-frame-3d {
+            position: relative;
+            transition: transform 0.6s cubic-bezier(0.23,1,0.32,1);
+        }
+        .photo-frame-3d::before {
+            content: '';
+            position: absolute; inset: -8px;
+            background: linear-gradient(135deg, #f97316, #ea580c, #fb923c, #f97316);
+            border-radius: 1.5rem;
+            filter: blur(3px);
+            opacity: 0.6;
+            animation: bGlow 4s ease-in-out infinite alternate;
+            z-index: 0;
+        }
+        @keyframes bGlow{0%{opacity:0.4;filter:blur(2px)}100%{opacity:0.8;filter:blur(5px)}}
+        .photo-frame-3d::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(249,115,22,0.15), transparent 60%);
+            border-radius: 1.25rem;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .photo-frame-3d img {
+            border-radius: 1.25rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .glass-card {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 1.25rem;
+            transition: all 0.5s cubic-bezier(0.23,1,0.32,1);
+            position: relative;
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(249,115,22,0.5), transparent);
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 50;
+            border-radius: 1.25rem 1.25rem 0 0;
+        }
+        .glass-card:hover::before { opacity: 1; }
+        .glass-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(249,115,22,0.25);
+            box-shadow: 0 30px 60px -15px rgba(0,0,0,0.5), 0 0 40px -10px rgba(249,115,22,0.15);
+        }
+
+        .fl1{animation:f1 6s ease-in-out infinite}
+        .fl2{animation:f2 8s ease-in-out infinite}
+        .fl3{animation:f3 7s ease-in-out infinite}
+        .fl4{animation:f4 9s ease-in-out infinite}
+        @keyframes f1{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+        @keyframes f2{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+        @keyframes f3{0%,100%{transform:translateY(0) rotate(1deg)}50%{transform:translateY(-10px) rotate(-1deg)}}
+        @keyframes f4{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+
+        .rv{opacity:0;transform:translateY(40px);transition:all 0.8s cubic-bezier(0.23,1,0.32,1)}
+        .rv.vis{opacity:1;transform:translateY(0)}
+        .rvd1{transition-delay:.1s}.rvd2{transition-delay:.2s}.rvd3{transition-delay:.3s}.rvd4{transition-delay:.4s}
+
+        .stat-box {
+            background: rgba(249,115,22,0.06);
+            border: 1px solid rgba(249,115,22,0.15);
+            border-radius: 1rem;
+            padding: 1.25rem 1rem;
+            text-align: center;
+            transition: all 0.4s ease;
+        }
+        .stat-box:hover {
+            transform: scale(1.05);
+            background: rgba(249,115,22,0.12);
+            border-color: rgba(249,115,22,0.3);
+        }
+
+        .bullet-row { display: flex; gap: 14px; align-items: flex-start; }
+        .bullet-icon { flex-shrink: 0; width: 12px; height: 12px; margin-top: 5px; }
+        .bullet-icon circle { fill: #f97316; filter: drop-shadow(0 0 6px rgba(249,115,22,0.8)); }
+
+        .tl-item { display: flex; gap: 16px; align-items: flex-start; position: relative; }
+        .tl-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 24px; }
+        .tl-dot {
+            width: 18px; height: 18px; border-radius: 50%;
+            border: 3px solid #f97316; background: #09090b;
+            flex-shrink: 0;
+            box-shadow: 0 0 12px rgba(249,115,22,0.6);
+            position: relative; z-index: 10;
+        }
+        .tl-dot.on { background: #f97316; box-shadow: 0 0 20px rgba(249,115,22,0.8); }
+        .tl-line {
+            width: 2px; flex: 1; min-height: 20px;
+            background: linear-gradient(to bottom, rgba(249,115,22,0.5), rgba(249,115,22,0.05));
+        }
+
+        .quote-card {
+            background: linear-gradient(135deg, rgba(249,115,22,0.08), rgba(234,88,12,0.04));
+            border: 1px solid rgba(249,115,22,0.2);
+            border-radius: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .quote-card::before {
+            content: '"';
+            position: absolute; top: -30px; right: 20px;
+            font-size: 14rem; font-weight: 900;
+            color: rgba(249,115,22,0.06);
+            line-height: 1; pointer-events: none;
+        }
+
+        .sec-title {
+            display: inline-flex; align-items: center; gap: 0.75rem;
+            padding: 0.5rem 1.25rem;
+            background: rgba(249,115,22,0.08);
+            border: 1px solid rgba(249,115,22,0.2);
+            border-radius: 999px;
+            font-size: 0.8rem; font-weight: 600; color: #fb923c;
+        }
+
+        .badge {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.35rem 0.85rem;
+            background: rgba(249,115,22,0.1);
+            border: 1px solid rgba(249,115,22,0.2);
+            border-radius: 999px;
+            font-size: 0.75rem; color: #fb923c; font-weight: 500;
+        }
+
+        .ic-box {
+            width: 56px; height: 56px; min-width: 56px;
+            border-radius: 1rem;
+            background: rgba(249,115,22,0.1);
+            border: 1px solid rgba(249,115,22,0.2);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.5s;
+        }
+        .ic-box:hover { background: rgba(249,115,22,0.2); transform: scale(1.1) rotate(3deg); }
+        .ic-box svg { width: 26px; height: 26px; stroke: #fb923c; stroke-width: 1.8; fill: none; }
+
+        .ic-box-lg {
+            width: 64px; height: 64px; min-width: 64px;
+            border-radius: 1.25rem;
+            background: rgba(249,115,22,0.1);
+            border: 1px solid rgba(249,115,22,0.15);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.5s;
+        }
+        .ic-box-lg:hover { background: rgba(249,115,22,0.2); transform: scale(1.1) rotate(3deg); }
+        .ic-box-lg svg { width: 30px; height: 30px; stroke: #fb923c; stroke-width: 1.8; fill: none; }
+
+        .name-grad {
+            background: linear-gradient(to bottom, #ffffff 40%, #71717a);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        .scroll-mouse {
+            width: 20px; height: 32px;
+            border: 2px solid #52525b; border-radius: 10px; position: relative;
+        }
+        .scroll-mouse::after {
+            content: ''; position: absolute;
+            top: 6px; left: 50%; transform: translateX(-50%);
+            width: 3px; height: 8px; background: #f97316; border-radius: 2px;
+            animation: sDot 2s ease-in-out infinite;
+        }
+        @keyframes sDot{0%,100%{opacity:1;top:6px}50%{opacity:0.3;top:16px}}
+
+        .divider-line { width: 40px; height: 1px; background: rgba(249,115,22,0.4); }
+
+        ::-webkit-scrollbar{width:6px}
+        ::-webkit-scrollbar-track{background:#09090b}
+        ::-webkit-scrollbar-thumb{background:rgba(249,115,22,0.3);border-radius:3px}
+        ::-webkit-scrollbar-thumb:hover{background:rgba(249,115,22,0.5)}
+
+        @media print {
+            .ambient-bg,.noise-overlay,#particles{display:none!important}
+            body{background:#fff;color:#000}
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+    <div class="noise-overlay"></div>
+    <canvas id="particles"></canvas>
+
+    <div class="relative z-10">
+
+        <!-- HERO -->
+        <section class="min-h-screen flex items-center justify-center px-4 py-12 scene-3d">
+            <div class="max-w-6xl w-full grid lg:grid-cols-5 gap-10 items-center">
+                <div class="lg:col-span-2 flex justify-center rv">
+                    <div class="photo-frame-3d fl1">
+                        <img src="https://z-cdn-media.chatglm.cn/files/cb39042c-05df-4fc5-98d0-2d12667e9cc6.jpg?auth_key=1882896196-ffb2e0b6a3d84169a18fd5da826c4e5a-0-0d4dcc53153bb22f43fbeb4e2e240382" alt="ڕێکار شێرکۆ کوێستان" class="w-72 h-96 object-cover object-top shadow-2xl">
+                    </div>
+                </div>
+                <div class="lg:col-span-3 text-right">
+                    <div class="rv rvd1">
+                        <div class="sec-title mb-6">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            سیڤی / ڕێزبەندیی کار
+                        </div>
+                    </div>
+                    <h1 class="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-4 rv rvd2">
+                        <span class="name-grad">ڕێکار شێرکۆ</span><br>
+                        <span class="name-grad">کوێستان</span>
+                    </h1>
+                    <p class="text-zinc-300 text-lg font-light leading-relaxed mb-8 max-w-lg rv rvd3">
+                        خاوەن ئەزموون لە بوارەکانی بازرگانی، بەڕێوەبردن و گواستنەوە — ئامادەی خزمەتکردن بە چەندین بوار
+                    </p>
+                    <div class="grid grid-cols-3 gap-4 max-w-md mr-0 ml-auto rv rvd4">
+                        <div class="stat-box">
+                            <div class="text-2xl font-bold text-orange-400">٣</div>
+                            <div class="text-xs text-zinc-300 mt-1">ساڵ ئەزموون</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="text-2xl font-bold text-orange-400">١٨١</div>
+                            <div class="text-xs text-zinc-300 mt-1">سەنتیمەتر باڵا</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="text-2xl font-bold text-orange-400">٢٢</div>
+                            <div class="text-xs text-zinc-300 mt-1">ساڵ تەمەن</div>
+                        </div>
+                    </div>
+                    <div class="mt-12 flex items-center gap-3 text-zinc-400 text-sm rv rvd4">
+                        <div class="scroll-mouse"></div>
+                        <span>بۆ بینینی زیاتر بیخولێرەوە</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PERSONAL INFO -->
+        <section class="px-4 py-20">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-14 rv">
+                    <div class="sec-title mx-auto mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        زانیارییە کەسییەکان
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-semibold tracking-tight name-grad">ناسنامە و تایبەتمەندییەکان</h2>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="glass-card p-6 fl1 rv rvd1">
+                        <div class="ic-box mb-4">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                        </div>
+                        <div class="text-xs text-zinc-400 mb-1">ناوی تەواو</div>
+                        <div class="text-lg font-semibold">ڕێکار شێرکۆ کوێستان</div>
+                    </div>
+                    <div class="glass-card p-6 fl2 rv rvd2">
+                        <div class="ic-box mb-4">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        </div>
+                        <div class="text-xs text-zinc-400 mb-1">تەمەن</div>
+                        <div class="text-lg font-semibold">٢٢ ساڵ</div>
+                    </div>
+                    <div class="glass-card p-6 fl3 rv rvd3">
+                        <div class="ic-box mb-4">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>
+                        </div>
+                        <div class="text-xs text-zinc-400 mb-1">باڵا</div>
+                        <div class="text-lg font-semibold">١٨١ سەنتیمەتر</div>
+                    </div>
+                    <div class="glass-card p-6 fl4 rv rvd4">
+                        <div class="ic-box mb-4">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2v-5"/></svg>
+                        </div>
+                        <div class="text-xs text-zinc-400 mb-1">بارودۆخی خوێندن</div>
+                        <div class="text-lg font-semibold leading-snug">تەواوکردنی پۆلی ١٠ی ئامادەیی</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EXPERIENCE -->
+        <section class="px-4 py-20">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-14 rv">
+                    <div class="sec-title mx-auto mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        ئەزموونی کار
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-semibold tracking-tight name-grad">شارەزایی و بەکارهێنان</h2>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-8">
+
+                    <!-- Driving -->
+                    <div class="glass-card p-8 rv rvd1">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="ic-box">
+                                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold">شۆفێری و گەیاندن</h3>
+                                <div class="mt-1.5">
+                                    <span class="badge">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        ئیشی سایەقی
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="bullet-row">
+                                <svg class="bullet-icon" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><circle cx="6" cy="6" r="5"/></svg>
+                                <p class="text-zinc-300 text-sm leading-relaxed">خاوەن ئەزموون لە شۆفێریکردن و کارکردن لەسەر ئامێری قورس (شۆفڵ)</p>
+                            </div>
+                            <div class="bullet-row">
+                                <svg class="bullet-icon" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><circle cx="6" cy="6" r="5"/></svg>
+                                <p class="text-zinc-300 text-sm leading-relaxed">توانای تەواو لە ڕاپەڕاندنی کارەکانی پەیوەندیدار بە گواستنەوە و بەڕێکردنی ئیشوکارەکان بەشێوەیەکی خێرا و سەلامەت</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Commerce -->
+                    <div class="glass-card p-8 rv rvd2">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="ic-box">
+                                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold">بازرگانی و بەڕێوەبردن</h3>
+                                <div class="mt-1.5">
+                                    <span class="badge">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        ٣ ساڵ ئەزموون
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-5">
+                            <div class="tl-item">
+                                <div class="tl-rail">
+                                    <div class="tl-dot on"></div>
+                                    <div class="tl-line"></div>
+                                </div>
+                                <div class="pt-0.5">
+                                    <div class="text-sm font-semibold mb-1">بەڕێوەبردنی دوکان</div>
+                                    <p class="text-zinc-300 text-xs leading-relaxed">خاوەن ئەزموونی ٣ ساڵ لە سەرپەرشتیکردن و بەڕێوەبردنی دوکان و مامەڵەکردن لەگەڵ کڕیاران</p>
+                                </div>
+                            </div>
+                            <div class="tl-item">
+                                <div class="tl-rail">
+                                    <div class="tl-dot"></div>
+                                    <div class="tl-line"></div>
+                                </div>
+                                <div class="pt-0.5">
+                                    <div class="text-sm font-semibold mb-1">کۆگا و عەمبار</div>
+                                    <p class="text-zinc-300 text-xs leading-relaxed mb-2">شارەزایی تەواو لە ڕێکخستنی کەلوپەل و کارکردن لە سۆپەرمارکێت و مارکێتە گەورەکاندا</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span class="badge text-[10px] py-1 px-2.5">ڕێکخستنی ڕەفەکان</span>
+                                        <span class="badge text-[10px] py-1 px-2.5">چاودێری بەروار</span>
+                                        <span class="badge text-[10px] py-1 px-2.5">پێشوازیکردن</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tl-item">
+                                <div class="tl-rail">
+                                    <div class="tl-dot"></div>
+                                </div>
+                                <div class="pt-0.5">
+                                    <div class="text-sm font-semibold mb-1">کار لە ساڵۆن</div>
+                                    <p class="text-zinc-300 text-xs leading-relaxed">ئاشنای سەرەتایی بە ژینگەی کارکردنی ناو ساڵۆنەکان و ڕێکخستنی کاروباری ناوەوەی</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SKILLS -->
+        <section class="px-4 py-20">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-14 rv">
+                    <div class="sec-title mx-auto mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        خەسڵەت و توانا
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-semibold tracking-tight name-grad">تایبەتمەندییە کەسییەکان</h2>
+                </div>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="glass-card p-7 text-center fl1 rv rvd1">
+                        <div class="ic-box-lg mx-auto mb-5">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 8 14"/></svg>
+                        </div>
+                        <h3 class="text-base font-semibold mb-2">پابەندبوون بە کات</h3>
+                        <p class="text-zinc-300 text-sm leading-relaxed">ڕێزگرتن لە یاساکانی شوێنی کار و پابەندبوون بە کاتی دیاریکراو</p>
+                    </div>
+                    <div class="glass-card p-7 text-center fl2 rv rvd2">
+                        <div class="ic-box-lg mx-auto mb-5">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <h3 class="text-base font-semibold mb-2">کارکردنی تیمی</h3>
+                        <p class="text-zinc-300 text-sm leading-relaxed">توانای کارکردن لەژێر پەستاندا و ئەنجامدانی کار بەشێوازی گرووپی</p>
+                    </div>
+                    <div class="glass-card p-7 text-center fl3 rv rvd3">
+                        <div class="ic-box-lg mx-auto mb-5">
+                            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </div>
+                        <h3 class="text-base font-semibold mb-2">وزە و توانای جەستەیی</h3>
+                        <p class="text-zinc-300 text-sm leading-relaxed">باڵای گونجاو و تەمەنی گەنج خاڵی بەهێزن بۆ کارە مەیدانییەکان</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- QUOTE -->
+        <section class="px-4 py-20">
+            <div class="max-w-4xl mx-auto rv">
+                <div class="quote-card p-10 md:p-14 text-center">
+                    <div class="relative z-10">
+                        <div style="width:56px;height:56px;border-radius:50%;background:rgba(249,115,22,0.12);border:1px solid rgba(249,115,22,0.25);display:flex;align-items:center;justify-content:center;margin:0 auto 24px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V21z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3z"/></svg>
+                        </div>
+                        <blockquote class="text-lg md:text-xl font-light leading-relaxed text-zinc-200 mb-6">
+                            سپاس بۆ خوا لە بیروگل (بڕوا و متمانە) و خزمەتکردن بە خەڵک، لایەنی خۆڕاگر و دڵسۆزم هەبووە و هەمیشە ئامادەم بۆ پەرەپێدانی زیاتر بە تواناکانم لە هەر شوێنێکی نوێدا.
+                        </blockquote>
+                        <div class="flex items-center justify-center gap-3">
+                            <div class="divider-line"></div>
+                            <span class="text-orange-400 text-sm font-medium">ڕێکار شێرکۆ کوێستان</span>
+                            <div class="divider-line"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="px-4 py-10 border-t border-white/5">
+            <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2 text-zinc-400 text-sm">
+                    <div class="w-2 h-2 rounded-full bg-orange-500" style="animation:pulse 2s cubic-bezier(0.4,0,0.6,1) infinite"></div>
+                    <span>ئامادەیە بۆ دەستپێکردنی کاری نوێ</span>
+                </div>
+                <div class="text-zinc-500 text-xs">سیڤی - ڕێکار شێرکۆ کوێستان © ٢٠٢٥</div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const obs = new IntersectionObserver(e => e.forEach(en => { if(en.isIntersecting) en.target.classList.add('vis'); }), {threshold:0.1, rootMargin:'0px 0px -50px 0px'});
+        document.querySelectorAll('.rv').forEach(el => obs.observe(el));
+
+        const cv = document.getElementById('particles'), cx = cv.getContext('2d');
+        let ps = [], ms = {x:null,y:null};
+        function rsz(){ cv.width=innerWidth; cv.height=innerHeight; }
+        rsz(); addEventListener('resize', rsz);
+        document.addEventListener('mousemove', e => { ms.x=e.clientX; ms.y=e.clientY; });
+        class P {
+            constructor(){ this.r(); }
+            r(){
+                this.x=Math.random()*cv.width; this.y=Math.random()*cv.height;
+                this.s=Math.random()*1.5+0.3; this.sx=(Math.random()-0.5)*0.3; this.sy=(Math.random()-0.5)*0.3;
+                this.o=Math.random()*0.4+0.1; this.l=Math.random()*200+100; this.ml=this.l;
+            }
+            u(){
+                this.x+=this.sx; this.y+=this.sy; this.l--;
+                if(ms.x!==null){const dx=ms.x-this.x,dy=ms.y-this.y,d=Math.sqrt(dx*dx+dy*dy);if(d<150){const f=(150-d)/150*0.02;this.sx-=dx*f*0.01;this.sy-=dy*f*0.01;}}
+                if(this.l<=0||this.x<-10||this.x>cv.width+10||this.y<-10||this.y>cv.height+10) this.r();
+            }
+            d(){
+                const fr=this.l/this.ml;
+                cx.beginPath(); cx.arc(this.x,this.y,this.s,0,Math.PI*2);
+                cx.fillStyle=`rgba(249,115,22,${this.o*fr})`; cx.fill();
+            }
+        }
+        for(let i=0;i<60;i++) ps.push(new P());
+        function aP(){
+            cx.clearRect(0,0,cv.width,cv.height);
+            ps.forEach(p=>{p.u();p.d();});
+            for(let i=0;i<ps.length;i++) for(let j=i+1;j<ps.length;j++){
+                const dx=ps[i].x-ps[j].x,dy=ps[i].y-ps[j].y,d=Math.sqrt(dx*dx+dy*dy);
+                if(d<120){cx.beginPath();cx.moveTo(ps[i].x,ps[i].y);cx.lineTo(ps[j].x,ps[j].y);cx.strokeStyle=`rgba(249,115,22,${0.06*(1-d/120)})`;cx.lineWidth=0.5;cx.stroke();}
+            }
+            requestAnimationFrame(aP);
+        }
+        aP();
+
+        document.querySelectorAll('.glass-card').forEach(c => {
+            c.addEventListener('mouseenter', () => { c.style.transform = 'translateY(-8px)'; });
+            c.addEventListener('mouseleave', () => { c.style.transform = ''; });
+        });
+
+        const pf = document.querySelector('.photo-frame-3d');
+        if(pf){
+            pf.addEventListener('mousemove', e => {
+                const r = pf.getBoundingClientRect();
+                const x = (e.clientX-r.left)/r.width-0.5, y = (e.clientY-r.top)/r.height-0.5;
+                pf.style.transform = `rotateY(${x*-15}deg) rotateX(${y*15}deg) translateZ(20px)`;
+            });
+            pf.addEventListener('mouseleave', () => { pf.style.transform = ''; });
+        }
+    </script>
+</body>
+</html>
